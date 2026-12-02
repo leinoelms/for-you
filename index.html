@@ -122,6 +122,7 @@ svg{display:block;width:100%;height:auto;max-height:52vh}
 /* ===== EDIT THESE ===== */
 var CONFIG = {
   birthday: { month: 9, day: 18, year: 2007 },   // her birthday
+  notifyTopic: "knight-gate-x7q2m9k4pz",          // ntfy.sh topic that sends YOU a phone notification (change to your own random text)
   instagram: "",                                  // your handle, e.g. "yourname" (leave empty to hide the message button)
   lines: [
     ["The Knight", "Hail, fair one. I crossed many fields to find you."],
@@ -161,9 +162,15 @@ function ok(input){
                b.month+""+b.day+y, b.day+""+b.month+y];
   return valid.indexOf(d) !== -1;
 }
+function ping(msg){
+  if (!CONFIG.notifyTopic) return;
+  try {
+    fetch("https://ntfy.sh/" + encodeURIComponent(CONFIG.notifyTopic), { method: "POST", mode: "no-cors", body: msg }).catch(function(){});
+  } catch (e) {}
+}
 function tryOpen(){
   var v = $("pw").value.trim();
-  if (ok(v)) { show("story"); startStory(); }
+  if (ok(v)) { ping("The gate was opened. She is reading the story now."); show("story"); startStory(); }
   else {
     $("err").textContent = "The gate stays shut. That is not the password.";
     var g = document.querySelector(".gate"); g.classList.remove("shake"); void g.offsetWidth; g.classList.add("shake");
@@ -205,6 +212,7 @@ function ask(){
   $("n").onclick = function(){ end(CONFIG.later, false); };
 }
 function end(r, yes){
+  ping(yes ? "She accepted the sunflowers." : "She chose: not yet.");
   $("who").textContent = r[0]; $("line").textContent = r[1];
   plant(yes ? 6 : 2);
   var c = $("choices"); c.innerHTML = "";

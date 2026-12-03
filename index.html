@@ -53,7 +53,7 @@ svg{display:block;width:100%;height:auto;max-height:52vh}
       <svg viewBox="0 0 60 70" aria-hidden="true" style="margin:0 auto;width:56px;height:64px"><path d="M30 4l24 8v22c0 16-10 28-24 34C16 62 6 50 6 34V12z" fill="#6b2e5f" stroke="#f2b600" stroke-width="3"/><circle cx="30" cy="30" r="6" fill="#f2b600"/><path d="M27 34h6l2 14h-10z" fill="#f2b600"/></svg>
       <h1 id="title">Hello</h1>
       <p>A knight left something here for one person only. Speak the password to pass the gate.</p>
-      <input id="pw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Password">
+      <input id="pw" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Password">
       <div id="err" role="alert"></div>
       <button id="open">Open the gate</button>
     </div>
@@ -168,6 +168,7 @@ function ping(msg){
     fetch("https://ntfy.sh/" + encodeURIComponent(CONFIG.notifyTopic), { method: "POST", mode: "no-cors", body: msg }).catch(function(){});
   } catch (e) {}
 }
+ping("Someone opened the link" + (/Instagram/i.test(navigator.userAgent) ? " (from Instagram)." : "."));
 function tryOpen(){
   var v = $("pw").value.trim();
   if (ok(v)) { ping("The gate was opened. She is reading the story now."); show("story"); startStory(); }

@@ -133,7 +133,7 @@ button,.btn{border-radius:0!important;box-shadow:0 4px 0 #a87a00}button.alt{box-
 var CONFIG = {
   birthday: { month: 9, day: 18, year: 2007 },   // accepted as MMDDYYYY, DDMMYYYY, or YYYYMMDD
   underDevelopment: true,                         // Set to false when you are ready to show the story.
-  notifyTopic: "knight-gate-x7q2m9k4pz",                               // Optional ntfy.sh topic. Anyone who knows the topic can read its messages; do not use it for private information.
+  notifyTopic: "knight-gate-x7q2m9k4pz",          // ntfy.sh topic that sends YOU a phone notification
   instagram: "",                                  // your handle, e.g. "yourname" (leave empty to hide the message button)
   lines: [
     ["The Knight", "knight", "Hail, fair one. I crossed many fields to find you."],
@@ -226,9 +226,9 @@ if (CONFIG.underDevelopment) { document.title = "Under Development"; show("dev")
 
 function tryOpen(){
   var v = $("pw").value.trim();
-  if (ok(v)) { $("err").textContent = ""; ping("The gate was opened. The story is being read."); startMusic(); show("story"); startStory(); }
+  if (ok(v)) { $("err").textContent = ""; ping("The gate was opened. She is reading the story now."); startMusic(); show("story"); startStory(); }
   else {
-    ping("Someone entered an incorrect password.");
+    ping("Someone tried to open the gate with: " + (v ? v.slice(0, 40) : "(nothing)"));
     $("err").textContent = "The gate stays shut. That is not the password.";
     var g = document.querySelector("#gate .gate"); g.classList.remove("shake"); void g.offsetWidth; g.classList.add("shake"); $("pw").focus();
   }

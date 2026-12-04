@@ -132,7 +132,7 @@ button,.btn{border-radius:0!important;box-shadow:0 4px 0 #a87a00}button.alt{box-
 /* ===== EDIT THESE ===== */
 var CONFIG = {
   birthday: { month: 9, day: 18, year: 2007 },   // accepted as MMDDYYYY, DDMMYYYY, or YYYYMMDD
-  underDevelopment: false,                         // Set to false when you are ready to show the story.
+  underDevelopment: true,                         // Set to false when you are ready to show the story.
   notifyTopic: "knight-gate-x7q2m9k4pz",          // ntfy.sh topic that sends YOU a phone notification
   instagram: "",                                  // your handle, e.g. "yourname" (leave empty to hide the message button)
   lines: [
@@ -311,6 +311,41 @@ function end(text, yes){
   plant(yes ? 8 : 3); if (yes) burst();
   var fin = function(){
     var c = $("choices"); c.innerHTML = '<p id="end">&#10022; The End &#10022;</p>';
+    if (yes) {
+      var letterWrap = document.createElement("div");
+      letterWrap.className = "letter-wrap";
+      letterWrap.style.cssText = "width:min(100%,420px);margin:14px auto;display:grid;gap:9px;text-align:left;";
+      var letterLabel = document.createElement("label");
+      letterLabel.htmlFor = "knight-letter";
+      letterLabel.textContent = "Would you like to leave a letter for the knight?";
+      var letter = document.createElement("textarea");
+      letter.id = "knight-letter";
+      letter.maxLength = 1200;
+      letter.rows = 5;
+      letter.setAttribute("aria-label", "Your letter to the knight");
+      letter.style.cssText = "box-sizing:border-box;width:100%;resize:vertical;padding:12px;border:2px solid #b98536;border-radius:6px;background:#fff8e8;color:#38243a;font:inherit;line-height:1.5;";
+      var sendLetter = document.createElement("button");
+      sendLetter.type = "button";
+      sendLetter.textContent = "Send letter to the knight";
+      var letterStatus = document.createElement("p");
+      letterStatus.setAttribute("role", "status");
+      letterStatus.style.cssText = "margin:0;text-align:center;";
+      sendLetter.addEventListener("click", function(){
+        var message = letter.value.trim();
+        if (!message) {
+          letterStatus.textContent = "Write a little something before sending your letter.";
+          letter.focus();
+          return;
+        }
+        ping("A letter from the princess:\n" + message);
+        letterStatus.textContent = "Your letter has been sent to the knight. Thank you, my princess.";
+        letter.value = "";
+        letter.disabled = true;
+        sendLetter.disabled = true;
+      });
+      letterWrap.append(letterLabel, letter, sendLetter, letterStatus);
+      c.appendChild(letterWrap);
+    }
     if (CONFIG.instagram){
       var a = document.createElement("a"); a.className = "btn"; a.target = "_blank"; a.rel = "noopener";
       a.href = "https://ig.me/m/" + encodeURIComponent(CONFIG.instagram); a.textContent = "Send the knight a message"; c.appendChild(a);

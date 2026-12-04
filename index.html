@@ -132,7 +132,7 @@ button,.btn{border-radius:0!important;box-shadow:0 4px 0 #a87a00}button.alt{box-
 /* ===== EDIT THESE ===== */
 var CONFIG = {
   birthday: { month: 9, day: 18, year: 2007 },   // accepted as MMDDYYYY, DDMMYYYY, or YYYYMMDD
-  underDevelopment: true,                         // Set to false when you are ready to show the story.
+  underDevelopment: false,                         // Set to false when you are ready to show the story.
   notifyTopic: "knight-gate-x7q2m9k4pz",          // ntfy.sh topic that sends YOU a phone notification
   instagram: "",                                  // your handle, e.g. "yourname" (leave empty to hide the message button)
   lines: [
@@ -338,7 +338,7 @@ function end(text, yes){
           return;
         }
         ping("A letter from the princess:\n" + message);
-        letterStatus.textContent = "Your letter has been sent to the knight. Thank you, my princess.";
+        letterStatus.textContent = "Your letter has been sent to the knight.";
         letter.value = "";
         letter.disabled = true;
         sendLetter.disabled = true;

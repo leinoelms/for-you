@@ -142,9 +142,10 @@ var CONFIG = {
     ["The Knight", "knight", "These are for you. You owe me no answer. I only wanted you to know someone thinks of you."]
   ],
   ask: "My princess, will you accept these sunflowers?",
-  yesLabel: "Accept the sunflowers", laterLabel: "Not yet",
+  yesLabel: "Accept the sunflowers", laterLabel: "Not yet", noLabel: "No",
   yes: "The knight smiles, his heart a little lighter. He bows before the princess, grateful that she accepted his humble flowers.",
-  later: "The knight smiles gently. \u201CNo worries, my princess. These flowers will remain yours whenever you\u2019re ready.\u201D"
+  later: "The knight smiles gently. \u201CNo worries, my princess. These flowers will remain yours whenever you\u2019re ready.\u201D",
+  no: "The knight bows his head with a gentle smile. \u201CI understand, my princess. Thank you for hearing me out. I wish you every happiness.\u201D"
 };
 /* ====================== */
 
@@ -298,20 +299,24 @@ function ask(){
     var c = $("choices");
     var yesButton = document.createElement("button");
     yesButton.id = "y"; yesButton.textContent = CONFIG.yesLabel;
-    yesButton.addEventListener("click", function(){ end(CONFIG.yes, true); });
+    yesButton.addEventListener("click", function(){ end(CONFIG.yes, "yes"); });
     var laterButton = document.createElement("button");
     laterButton.id = "n"; laterButton.className = "alt"; laterButton.textContent = CONFIG.laterLabel;
-    laterButton.addEventListener("click", function(){ end(CONFIG.later, false); });
-    c.replaceChildren(yesButton, laterButton);
+    laterButton.addEventListener("click", function(){ end(CONFIG.later, "later"); });
+    var noButton = document.createElement("button");
+    noButton.id = "no"; noButton.className = "alt"; noButton.textContent = CONFIG.noLabel;
+    noButton.addEventListener("click", function(){ end(CONFIG.no, "no"); });
+    c.replaceChildren(yesButton, laterButton, noButton);
   });
 }
-function end(text, yes){
+function end(text, kind){
+  var yes = kind === "yes", said = {yes:"she accepted the sunflowers", later:"she said not yet", no:"she said no"}[kind];
   state = "end"; $("choices").innerHTML = "";
-  ping(yes ? "She accepted the sunflowers." : "She chose: not yet.");
-  plant(yes ? 8 : 3); if (yes) burst();
+  ping({yes:"She accepted the sunflowers.", later:"She chose: not yet.", no:"She chose: no."}[kind]);
+  plant(yes ? 8 : kind === "later" ? 3 : 2); if (yes) burst();
   var fin = function(){
     var c = $("choices"); c.innerHTML = '<p id="end">&#10022; The End &#10022;</p>';
-    if (yes) {
+    {
       var letterWrap = document.createElement("div");
       letterWrap.className = "letter-wrap";
       letterWrap.style.cssText = "width:min(100%,420px);margin:14px auto;display:grid;gap:9px;text-align:left;";
@@ -337,7 +342,7 @@ function end(text, yes){
           letter.focus();
           return;
         }
-        ping("A letter from the princess:\n" + message);
+        ping("A letter from the princess (" + said + "):\n" + message);
         letterStatus.textContent = "Your letter has been sent to the knight.";
         letter.value = "";
         letter.disabled = true;
@@ -351,6 +356,7 @@ function end(text, yes){
       a.href = "https://ig.me/m/" + encodeURIComponent(CONFIG.instagram); a.textContent = "Send the knight a message"; c.appendChild(a);
     }
     var r = document.createElement("button"); r.className = "alt"; r.textContent = "Read again"; r.onclick = startStory; c.appendChild(r);
+    try { c.scrollIntoView({block: "nearest", behavior: REDUCED ? "auto" : "smooth"}); } catch (e) {}
   };
   speak("The Story", "star", text, fin);
 }

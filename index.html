@@ -52,6 +52,9 @@ button.alt{background:transparent;color:var(--parch);border:2px solid var(--stee
 #bqimg{animation:bobp 3.2s steps(1) infinite}@keyframes bobp{50%{transform:translateY(-.52%)}}
 #fx{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
 #port img{display:block}
+#offline{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(11,14,38,.95);text-align:center}
+#offline[hidden]{display:none}
+#offline .gate{max-width:420px}
 /* chunky pixel frames and buttons */
 #frame{border:0!important;border-radius:0!important;box-shadow:0 -4px 0 var(--gold),0 4px 0 var(--gold),-4px 0 0 var(--gold),4px 0 0 var(--gold),0 0 40px rgba(242,182,0,.25)!important}
 #dlg{border:0!important;border-radius:0!important;box-shadow:0 -4px 0 var(--gold),0 4px 0 var(--gold),-4px 0 0 var(--gold),4px 0 0 var(--gold),0 8px 0 rgba(0,0,0,.35)!important}
@@ -127,6 +130,13 @@ button,.btn{border-radius:0!important;box-shadow:0 4px 0 #a87a00}button.alt{box-
   </section>
 
 </main>
+
+<div id="offline" hidden role="alertdialog" aria-modal="true" aria-label="Connection lost">
+  <div class="gate">
+    <h1>Connection lost</h1>
+    <p>The story needs an internet connection. Please turn your data or Wi-Fi back on, and it will continue right where you left off.</p>
+  </div>
+</div>
 
 <script>
 /* ===== EDIT THESE ===== */
@@ -216,12 +226,61 @@ function ok(input){
   var valid = [m+dd+y, dd+m+y, y+m+dd, m+dd+yy, dd+m+yy, b.month+""+b.day+y, b.day+""+b.month+y];
   return valid.indexOf(d) !== -1;
 }
-function ping(msg){
-  if (!CONFIG.notifyTopic) return;
-  try {
-    fetch("https://ntfy.sh/" + encodeURIComponent(CONFIG.notifyTopic), { method: "POST", mode: "no-cors", body: msg }).catch(function(){});
-  } catch (e) {}
+/* Notifications are saved first, then sent. If she is offline (or her data is off), they wait
+   on her phone and go out the moment she is back online, or the next time she opens the page. */
+var memQ = [], flushP = null;
+try { memQ = JSON.parse(localStorage.getItem("gate-queue") || "[]"); } catch (e) {}
+function saveQ(){ try { localStorage.setItem("gate-queue", JSON.stringify(memQ.slice(-40))); } catch (e) {} }
+function ntfyUrl(){ return "https://ntfy.sh/" + encodeURIComponent(CONFIG.notifyTopic); }
+function flush(){
+  if (flushP) return flushP;
+  flushP = (function next(){
+    if (!memQ.length || navigator.onLine === false) return Promise.resolve();
+    var it = memQ[0], body = (Date.now() - it.id > 30000 ? "(Delayed, this happened " + it.t + ")\n" : "") + it.m;
+    var ctl = window.AbortController ? new AbortController() : null, to = setTimeout(function(){ if (ctl) ctl.abort(); }, 8000);
+    return fetch(ntfyUrl(), { method: "POST", mode: "no-cors", body: body, signal: ctl ? ctl.signal : undefined })
+      .then(function(){ clearTimeout(to); memQ.shift(); saveQ(); return next(); }, function(){ clearTimeout(to); });
+  })().then(function(){ flushP = null; });
+  return flushP;
 }
+function ping(msg){
+  if (!CONFIG.notifyTopic) return Promise.resolve(true);
+  var id = Date.now() + Math.random();
+  memQ.push({ id: id, m: msg, t: new Date().toLocaleString() }); saveQ();
+  return flush().then(flush).then(function(){ return !memQ.some(function(i){ return i.id === id; }); });
+}
+window.addEventListener("online", flush);
+document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible") flush(); });
+window.addEventListener("pagehide", function(){
+  if (!CONFIG.notifyTopic || navigator.onLine === false || !navigator.sendBeacon) return;
+  memQ.slice().forEach(function(it){ if (navigator.sendBeacon(ntfyUrl(), it.m)) memQ.splice(memQ.indexOf(it), 1); }); saveQ();
+});
+setInterval(flush, 20000);
+if (CONFIG.notifyTopic) flush();
+/* Connection lock: the story pauses behind a "Connection lost" screen whenever she is offline,
+   so every step of it is seen by you. Music pauses too and resumes when she is back. */
+var blocked = false, missed = 0, wasPlaying = false;
+function setBlocked(b){
+  if (blocked === b) return;
+  blocked = b; $("offline").hidden = !b; document.querySelector("main").inert = b;
+  var a = $("bgm");
+  if (b){ wasPlaying = !a.paused; a.pause(); }
+  else { if (wasPlaying){ var pr = a.play(); if (pr && pr.catch) pr.catch(function(){}); } flush(); }
+}
+function checkLink(){
+  if (CONFIG.underDevelopment) return;
+  if (navigator.onLine === false) { setBlocked(true); return; }
+  if (location.protocol === "file:") { setBlocked(false); return; }
+  var ctl = window.AbortController ? new AbortController() : null, to = setTimeout(function(){ if (ctl) ctl.abort(); }, 6000);
+  fetch(location.pathname + "?hb=" + Date.now(), { method: "HEAD", cache: "no-store", signal: ctl ? ctl.signal : undefined })
+    .then(function(){ clearTimeout(to); missed = 0; setBlocked(false); }, function(){ clearTimeout(to); if (++missed >= 2) setBlocked(true); });
+}
+window.addEventListener("offline", function(){ if (!CONFIG.underDevelopment) setBlocked(true); });
+window.addEventListener("online", checkLink);
+document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible") checkLink(); });
+setInterval(checkLink, 8000);
+checkLink();
+
 ping("Someone opened the link" + (CONFIG.underDevelopment ? " (under development page)" : "") + (/Instagram/i.test(navigator.userAgent) ? " from Instagram." : "."));
 if (CONFIG.underDevelopment) { document.title = "Under Development"; show("dev"); }
 
@@ -342,8 +401,10 @@ function end(text, kind){
           letter.focus();
           return;
         }
-        ping("A letter from the princess (" + said + "):\n" + message);
-        letterStatus.textContent = "Your letter has been sent to the knight.";
+        letterStatus.textContent = "Sending your letter...";
+        ping("A letter from the princess (" + said + "):\n" + message).then(function(sent){
+          letterStatus.textContent = sent ? "Your letter has been sent to the knight." : "You seem to be offline. Your letter is saved and will be sent as soon as you are back online.";
+        });
         letter.value = "";
         letter.disabled = true;
         sendLetter.disabled = true;
